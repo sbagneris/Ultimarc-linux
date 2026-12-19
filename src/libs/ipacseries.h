@@ -24,6 +24,10 @@ extern "C" {
 #define IPACSERIES_INTERFACE     3
 #define IPACSERIES_SIZE          260
 
+/* Milliseconds */
+#define IPACSERIES_WRITE_DELAY     20
+#define IPACSERIES_WRITE_DELAY_MAX 1000
+
 typedef struct json_object json_object;
 
 /* Order is important */

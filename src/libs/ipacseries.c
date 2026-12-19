@@ -10,6 +10,7 @@
 
 /* C */
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
 
@@ -1241,6 +1242,32 @@ void populateMacrosPosition (enum ipac_boards_t bid, json_object* macros, unsign
   }
 }
 
+/* Delay in milliseconds after each packet sent to a pre-2015 board.
+ * UMTOOL_WRITE_DELAY_MS overrides the default value.
+ */
+static int getWriteDelay (void)
+{
+  const char* str = getenv("UMTOOL_WRITE_DELAY_MS");
+  char* end = NULL;
+  long delay = 0;
+
+  if (str == NULL)
+  {
+    return IPACSERIES_WRITE_DELAY;
+  }
+
+  delay = strtol(str, &end, 10);
+
+  if (end == str || *end != '\0' || delay < 0 || delay > IPACSERIES_WRITE_DELAY_MAX)
+  {
+    log_warn("UMTOOL_WRITE_DELAY_MS '%s' is not valid. Valid values are 0 - %i. Using %i.",
+             str, IPACSERIES_WRITE_DELAY_MAX, IPACSERIES_WRITE_DELAY);
+    return IPACSERIES_WRITE_DELAY;
+  }
+
+  return (int) delay;
+}
+
 bool writeIPACSeriesUSB (unsigned char* barray, int size, uint16_t vendor, uint16_t product, int interface, int autoconnect, bool transfer)
 {
   libusb_context *ctx = NULL;
@@ -1255,6 +1282,13 @@ bool writeIPACSeriesUSB (unsigned char* barray, int size, uint16_t vendor, uint1
 
   int pos = 0;
   int ret = 0;
+  int delay = 0;
+
+  /* Pre-2015 boards drop data when packets arrive back to back. Issue #25 */
+  if (vendor == 0xd208)
+  {
+    delay = getWriteDelay();
+  }
 
   if (transfer)
   {
@@ -1312,9 +1346,10 @@ bool writeIPACSeriesUSB (unsigned char* barray, int size, uint16_t vendor, uint1
                                     UM_TIMEOUT);
       debug ("Write result: %i", ret);
 
-      /* Pre-2015 boards drop data when packets arrive back to back. Issue #25 */
-      if (vendor == 0xd208)
-        usleep(20000);
+      if (delay > 0)
+      {
+        usleep(delay * 1000);
+      }
     }
     pos+=4;
   }

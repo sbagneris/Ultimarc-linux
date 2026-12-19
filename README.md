@@ -37,6 +37,10 @@ If you need libraries for your own programs then configure with shared enabled
 The executable will be in src/umtool directory and named umtool.
 * ./umtool ipac2.json
 
+Pre-2015 boards (USB d208:0310) can miss their programming when the data is sent too fast, so umtool waits 20 ms after each packet.  If the board keeps its old configuration, set UMTOOL_WRITE_DELAY_MS to a longer delay (0 - 1000 ms)
+* UMTOOL_WRITE_DELAY_MS=50 ./umtool ipac2.json
+* sudo UMTOOL_WRITE_DELAY_MS=50 ./umtool ipac2.json
+
 UMTool may also be installed system wide (Tested on Debian 11 Bullseye)
 * sudo make install
 
